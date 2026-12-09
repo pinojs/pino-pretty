@@ -319,6 +319,25 @@ describe('basic prettifier tests', () => {
     log.info({ msg: 'foo' })
   })
 
+  test('can use a customPrettifier with colors on time output', (t) => {
+    t.plan(1)
+    const customPrettifiers = {
+      time: (timestamp, key, logThis, { colors }) => `${key}: ${colors.blue(timestamp)}`
+    }
+    const pretty = prettyFactory({ customPrettifiers, colorize: false })
+    const log = pino({}, new Writable({
+      write (chunk, enc, cb) {
+        const formatted = pretty(chunk.toString())
+        t.assert.strictEqual(
+          formatted,
+          `time: ${formattedEpoch} INFO (${pid}): foo\n`
+        )
+        cb()
+      }
+    }))
+    log.info({ msg: 'foo' })
+  })
+
   test('can use a customPrettifier on name output', (t) => {
     t.plan(1)
     const customPrettifiers = {
