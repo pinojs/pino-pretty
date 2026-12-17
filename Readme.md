@@ -204,19 +204,33 @@ logger.debug('hi')
 
 ### Usage with Jest
 
-Logging with Jest is _problematic_, as the test framework requires no asynchronous operation to
-continue after the test has finished. The following is the only supported way to use this module
-with Jest:
+Logging to the terminal with Jest is _problematic_. Jest requires no asynchronous operation to
+continue after the test has finished, and in an interactive terminal it redraws its status lines,
+which can erase log lines written directly to the terminal, even with `sync: true`.
+
+To inspect the logs in a test, collect them with a `destination` stream:
 
 ```js
+import { Writable } from 'node:stream'
 import pino from 'pino'
 import pretty from 'pino-pretty'
 
 test('test pino-pretty', () => {
-  const logger = pino(pretty({ sync: true }));
-  logger.info('Info');
-  logger.error('Error');
-});
+  const lines = []
+  const destination = new Writable({
+    write (chunk, encoding, callback) {
+      lines.push(chunk.toString())
+      callback()
+    }
+  })
+
+  const logger = pino(pretty({ colorize: false, destination }))
+  logger.info('Info')
+  logger.error('Error')
+
+  expect(lines[0]).toContain('INFO')
+  expect(lines[1]).toContain('Error')
+})
 ```
 
 ### Handling non-serializable options
