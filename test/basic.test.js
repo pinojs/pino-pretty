@@ -722,6 +722,23 @@ describe('basic prettifier tests', () => {
     log.info({ msg: 'baz', level: 30 })
   })
 
+  test('minimumLevel uses the same nested levelKey as the displayed level', (t) => {
+    const pretty = prettyFactory({ minimumLevel: 'info', levelKey: 'tags.level' })
+    t.assert.strictEqual(pretty({ tags: { level: 20 }, 'tags.level': 40 }), undefined)
+    t.assert.match(pretty({ tags: { level: 30 }, 'tags.level': 10 }), /INFO/)
+  })
+
+  test('minimumLevel respects escaped dots in levelKey', (t) => {
+    const pretty = prettyFactory({ minimumLevel: 30, levelKey: 'tags\\.level' })
+    t.assert.strictEqual(pretty({ 'tags.level': 20, tags: { level: 40 } }), undefined)
+    t.assert.match(pretty({ 'tags.level': 30, tags: { level: 10 } }), /INFO/)
+  })
+
+  test('minimumLevel passes through records with a missing nested level', (t) => {
+    const pretty = prettyFactory({ minimumLevel: 'info', levelKey: 'tags.level', ignore: 'tags' })
+    t.assert.strictEqual(pretty({ tags: null, msg: 'no level' }), 'no level\n')
+  })
+
   test('filter lines based on minimumLevel using custom levels and level key', (t) => {
     t.plan(3)
     const pretty = prettyFactory({ minimumLevel: 20, levelKey: 'bar' })
