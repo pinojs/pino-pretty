@@ -698,6 +698,23 @@ describe('basic prettifier tests', () => {
     log.testCustom('test message')
   })
 
+  test('filter custom numeric thresholds without a matching standard level', (t) => {
+    for (const minimumLevel of [35, '35']) {
+      const pretty = prettyFactory({ minimumLevel, customLevels: { notice: 35 } })
+      t.assert.strictEqual(pretty({ level: 30, msg: 'hidden' }), undefined)
+      t.assert.match(pretty({ level: 35, msg: 'boundary' }), /boundary/)
+      t.assert.match(pretty({ level: 40, msg: 'above' }), /above/)
+    }
+  })
+
+  test('respect zero as a numeric or named custom threshold', (t) => {
+    for (const minimumLevel of [0, 'notice']) {
+      const pretty = prettyFactory({ minimumLevel, customLevels: { notice: 0 } })
+      t.assert.strictEqual(pretty({ level: -1, msg: 'hidden' }), undefined)
+      t.assert.match(pretty({ level: 0, msg: 'boundary' }), /boundary/)
+    }
+  })
+
   test('filter some lines based on minimumLevel', (t) => {
     t.plan(3)
     const pretty = prettyFactory({ minimumLevel: 'info' })
